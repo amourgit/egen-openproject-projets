@@ -16,7 +16,7 @@ nginx) are used, and OpenProject's own `docker/prod/Dockerfile` is used unchange
 
 ```bash
 cd deploy/egen
-cp .env.example .env     # set POSTGRES_PASSWORD, SECRET_KEY_BASE, COLLABORATIVE_SERVER_SECRET (openssl rand -hex 32)
+cp .env.example .env     # set POSTGRES_PASSWORD, SECRET_KEY_BASE, COLLABORATIVE_SERVER_SECRET, ADMIN_PASSWORD (openssl rand -hex 32)
 docker network ls | grep gateway-network || docker network create gateway-network
 docker compose up -d --build
 docker compose logs -f seeder
@@ -24,8 +24,8 @@ docker compose logs -f seeder
 
 The first build is long (Ruby gems, npm packages, the Angular build, asset precompilation): give Docker plenty of RAM
 (8 GB or more). The seeder then runs the migrations and seeds the database; `web` starts when it has finished. Open
-`http://projets.egen.com` (or `http://localhost:8100` for a local check). The first administrator is the one OpenProject
-seeds (`admin`, with the password it asks you to change at first sign-in).
+`http://projets.egen.com` (or `http://localhost:8100` for a local check). Sign in as `admin` with `ADMIN_PASSWORD`; OpenProject asks you to change it at first sign-in. The password is read when
+the database is seeded, so changing it in `.env` later changes nothing: use the application.
 
 The build also fetches, at build time, three gems from `github.com/opf` (`md-to-pdf`, `omniauth-openid-connect`,
 `omniauth-openid_connect-providers`) and the `@openproject/*` npm packages: they are dependencies, not forks. Mirror them

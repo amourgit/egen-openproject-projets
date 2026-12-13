@@ -26,6 +26,9 @@ x-app-env: &app-env
   RAILS_MIN_THREADS: ${RAILS_MIN_THREADS:-5}
   RAILS_MAX_THREADS: ${RAILS_MAX_THREADS:-5}
   IMAP_ENABLED: 'false'
+  # First administrator (login `admin`). No default on purpose: OpenProject's own default would be `admin`.
+  OPENPROJECT_SEED__ADMIN__USER__PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+  OPENPROJECT_SEED__ADMIN__USER__MAIL: ${ADMIN_MAIL:-admin@egen.com}
   # EGEN: Enterprise features switched on without a token (see README, "Enterprise add-ons").
   EGEN_UNLOCKED_FEATURES: ${EGEN_UNLOCKED_FEATURES:-}
 
