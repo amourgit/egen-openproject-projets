@@ -36,6 +36,7 @@ import { environment } from './environments/environment';
 import { configureErrorReporter } from 'core-app/core/errors/configure-reporter';
 import { initializeGlobalListeners } from 'core-app/core/setup/globals/global-listeners';
 import { getMetaElement } from 'core-app/core/setup/globals/global-helpers';
+import { startEgenIntegration } from 'core-common/egen/egen-integration';
 
 import 'core-app/core/setup/init-vendors';
 import 'core-app/core/setup/init-globals';
@@ -58,6 +59,9 @@ const ASSET_HOST = initializer?.dataset.assetHost ? `//${initializer.dataset.ass
 globalThis.publicAssetPath = ASSET_HOST + window.appBasePath + ASSET_BASE_PATH;
 
 window.ErrorReporter = configureErrorReporter();
+
+// Inside the EGEN Core's iframe this links OpenProject to it (shared navigation); anywhere else it does nothing.
+startEgenIntegration({ basePath: window.appBasePath });
 
 if (environment.production) {
   enableProdMode();

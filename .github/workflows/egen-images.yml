@@ -1,0 +1,97 @@
+# Builds the EGEN images of OpenProject from THIS tree (app from docker/prod/Dockerfile, collaboration server, edge) and,
+# on the product branch, publishes them to GHCR. Actions are pinned by commit SHA; the tag is in the comment.
+name: egen-images
+
+on:
+  push:
+    branches: ['egen/**']
+    paths:
+      - 'app/**'
+      - 'lib/**'
+      - 'config/**'
+      - 'modules/**'
+      - 'frontend/**'
+      - 'extensions/op-blocknote-hocuspocus/**'
+      - 'docker/prod/**'
+      - 'Gemfile*'
+      - 'deploy/egen/**'
+      - '.github/workflows/egen-images.yml'
+  pull_request:
+    paths:
+      - 'deploy/egen/**'
+      - 'frontend/src/common/egen/**'
+      - 'app/models/enterprise_token.rb'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: egen-images-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  OWNER: ${{ github.repository_owner }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Edge embedding script
+        run: node --test deploy/egen/edge/40-egen-embed.test.mjs
+
+  images:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: web
+            context: .
+            file: docker/prod/Dockerfile
+            target: slim
+          - name: hocuspocus
+            context: extensions/op-blocknote-hocuspocus
+            file: extensions/op-blocknote-hocuspocus/Dockerfile
+            target: ''
+          - name: edge
+            context: deploy/egen/edge
+            file: deploy/egen/edge/Dockerfile
+            target: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.OWNER }}/egen-openproject-${{ matrix.name }}
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/egen/stable-18' }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=egen-openproject-${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=egen-openproject-${{ matrix.name }}

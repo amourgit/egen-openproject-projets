@@ -54,7 +54,21 @@ class EnterpriseToken < ApplicationRecord
     end
 
     def allows_to?(feature)
+      return true if egen_unlocked?(feature)
+
       active_tokens.any? { |token| Authorization::EnterpriseService.new(token).call(feature).result }
+    end
+
+    # EGEN: features the operator of this deployment switches on without an Enterprise token, for example
+    #   EGEN_UNLOCKED_FEATURES=sso_auth_providers,ldap_groups
+    # Empty by default: nothing changes unless the variable is set. The code behind these features is part of this
+    # GPLv3 source tree; only the check is bypassed, per feature, and never for a feature that is not named.
+    # The name deliberately has no OPENPROJECT_ prefix: those variables are read as application settings.
+    def egen_unlocked?(feature)
+      ENV.fetch("EGEN_UNLOCKED_FEATURES", "")
+         .split(",")
+         .filter_map { |name| name.strip.presence }
+         .include?(feature.to_s)
     end
 
     def active?
