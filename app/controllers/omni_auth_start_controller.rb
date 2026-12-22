@@ -42,6 +42,8 @@ class OmniAuthStartController < ApplicationController
     provider = permitted_omniauth_provider(params[:provider])
     return render_404 if provider.nil?
 
+    return if params[:prompt] == "none" && silent_sso_redirect(provider)
+
     @omniauth_provider_name = provider[:name].to_s
     @direct_login_origin = params[:back_url]
 
@@ -54,6 +56,30 @@ class OmniAuthStartController < ApplicationController
   end
 
   private
+
+  # Le SSO silencieux (prompt=none) ne passe pas par le formulaire POST : la page
+  # relais et l'app iframe partagent la session et leurs requêtes concurrentes
+  # peuvent invalider le jeton CSRF entre le rendu et la soumission. On déclenche
+  # la phase request d'OmniAuth directement : state/nonce restent en session et
+  # le callback est inchangé.
+  def silent_sso_redirect(provider)
+    strategy = OmniAuth::Strategies::OpenIDConnect.new(->(_env) { [404, {}, []] }, provider)
+    env = request.env
+    omniauth_params = request.params.respond_to?(:to_unsafe_h) ? request.params.to_unsafe_h : request.params.to_h
+    omniauth_params = omniauth_params.except("authenticity_token")
+    env["omniauth.params"] = omniauth_params
+    session["omniauth.params"] = omniauth_params
+    strategy.instance_variable_set(:@env, env)
+
+    response = strategy.request_phase
+    headers = response.respond_to?(:headers) ? response.headers : response[1]
+    location = headers["Location"] || headers["location"]
+    redirect_to location, allow_other_host: true
+    true
+  rescue StandardError => e
+    Rails.logger.warn("Silent SSO request phase failed for #{provider[:name]}: #{e.class}: #{e.message}")
+    false
+  end
 
   def ensure_form_action_appended!(provider)
     form_action_origins = Array(provider[:form_action_urls]).filter_map { |url| origin_from_url(url) }

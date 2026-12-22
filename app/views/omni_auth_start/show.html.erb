@@ -40,6 +40,9 @@ See COPYRIGHT and LICENSE files for more details.
     <% if @direct_login_origin.present? %>
       <%= hidden_field_tag :origin, @direct_login_origin %>
     <% end %>
+    <% if params[:prompt] == "none" %>
+      <%= hidden_field_tag :prompt, "none" %>
+    <% end %>
     <%= submit_tag t("account.omniauth_direct_login_continue"), class: "button -highlight" %>
   <% end %>
 </div>

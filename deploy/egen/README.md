@@ -77,15 +77,35 @@ Put extra settings in `deploy/egen/extra.env` (git-ignored, read by every OpenPr
 `docs/system-admin-guide/authentication/openid-providers/README.md`:
 
 ```shell
-OPENPROJECT_OPENID__CONNECT_KEYCLOAK_DISPLAY__NAME="Keycloak"
-OPENPROJECT_OPENID__CONNECT_KEYCLOAK_IDENTIFIER="<client id>"
-OPENPROJECT_OPENID__CONNECT_KEYCLOAK_SECRET="<client secret>"
-# ... endpoints of the realm, see the guide (underscores in option names are doubled)
+OPENPROJECT_OPENID__CONNECT_EGEN_DISPLAY__NAME="EGEN"
+OPENPROJECT_OPENID__CONNECT_EGEN_IDENTIFIER="openproject"      # Keycloak client id
+OPENPROJECT_OPENID__CONNECT_EGEN_SECRET="<client secret>"
+OPENPROJECT_OPENID__CONNECT_EGEN_ISSUER="http://auth.egen.com/authentification/realms/egen"
+OPENPROJECT_OPENID__CONNECT_EGEN_AUTHORIZATION__ENDPOINT=".../protocol/openid-connect/auth"
+OPENPROJECT_OPENID__CONNECT_EGEN_TOKEN__ENDPOINT=".../protocol/openid-connect/token"
+OPENPROJECT_OPENID__CONNECT_EGEN_USERINFO__ENDPOINT=".../protocol/openid-connect/userinfo"
+OPENPROJECT_OPENID__CONNECT_EGEN_END__SESSION__ENDPOINT=".../protocol/openid-connect/logout"
+OPENPROJECT_OPENID__CONNECT_EGEN_JWKS__URI=".../protocol/openid-connect/certs"
+# Keycloak is plain http on the LAN, so tell the provider how to reach it.
+OPENPROJECT_OPENID__CONNECT_EGEN_HOST="auth.egen.com"
+OPENPROJECT_OPENID__CONNECT_EGEN_SCHEME="http"
+OPENPROJECT_OPENID__CONNECT_EGEN_PORT="80"
+# Login = preferred_username (LDAP uid, e.g. jdoe); email comes from the email claim.
+OPENPROJECT_OPENID__CONNECT_EGEN_ATTRIBUTE__MAP_LOGIN="preferred_username"
+OPENPROJECT_OPENID__CONNECT_EGEN_ATTRIBUTE__MAP_EMAIL="email"
+OPENPROJECT_OPENID__CONNECT_EGEN_POST__LOGOUT__REDIRECT__URI="http://projets.egen.com/"
 ```
 
-The redirect URI is `<public URL>/auth/keycloak/callback` (the slug is the name after `OPENID__CONNECT_`). LDAP sources
-are configured in *Administration > Authentication > LDAP connections*; with `ldap_groups` they can also keep groups and
-departments in step with the directory. Users sign in to OpenProject itself, not through the Core.
+(underscores in option names are doubled, per the guide; `extra.env` carries the full working set for the `egen`
+realm — keep `IDENTIFIER`, `SECRET` and the endpoints in sync with the Keycloak client.)
+
+The env-seeded provider is written to `auth_providers` at seed time: after changing `extra.env`, recreate the
+containers and re-run the seeder (`docker compose run --rm seeder bundle exec rake db:seed` or the deployment's
+seed step). The redirect URI is `<public URL>/auth/egen/callback` (the slug is the name after
+`OPENID__CONNECT_`). Sign-in goes through OmniAuth: the login page renders an auto-submitting POST form to
+`/auth/egen` (CSRF-protected — a bare GET is refused by design). LDAP sources are configured in
+*Administration > Authentication > LDAP connections*; with `ldap_groups` they can also keep groups and departments
+in step with the directory. Users sign in to OpenProject itself, not through the Core.
 
 ## Embedding in the EGEN Core (iframe)
 

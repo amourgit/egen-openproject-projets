@@ -1,5 +1,5 @@
 {
-  "manifestVersion": 1,
+  "manifestVersion": 2,
   "name": "@civitas/esm-projets-app",
   "version": "@EGEN_APP_VERSION@",
   "title": "Projets",
@@ -9,6 +9,7 @@
   "navigation": { "mode": "history", "basePath": "/" },
   "placement": { "rail": "left", "group": "Projets", "icon": "FolderOpen" },
   "capabilities": { "navigation": {} },
+  "auth": { "silentSso": "/login/omniauth/egen?prompt=none" },
   "iframe": {
     "sandbox": ["allow-downloads", "allow-forms", "allow-modals", "allow-popups", "allow-popups-to-escape-sandbox"],
     "allow": ["clipboard-read", "clipboard-write", "fullscreen"]
