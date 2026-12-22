@@ -5,6 +5,7 @@ ARG NGINX_VERSION=1.31-alpine
 FROM nginx:${NGINX_VERSION}
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY embed.conf.default /etc/nginx/snippets/egen-embed.conf
+COPY sso/ /usr/share/nginx/egen-sso/
 COPY egen-config.json.template /usr/share/egen/egen-config.json.template
 COPY --chmod=755 40-egen-embed.sh /docker-entrypoint.d/40-egen-embed.sh
 RUN mkdir -p /usr/share/nginx/egen /etc/nginx/egen \

@@ -9,7 +9,7 @@
   "navigation": { "mode": "history", "basePath": "/" },
   "placement": { "rail": "left", "group": "Projets", "icon": "FolderOpen" },
   "capabilities": { "navigation": {} },
-  "auth": { "silentSso": "/login/omniauth/egen?prompt=none" },
+  "auth": { "silentSso": "/egen-sso.html" },
   "iframe": {
     "sandbox": ["allow-downloads", "allow-forms", "allow-modals", "allow-popups", "allow-popups-to-escape-sandbox"],
     "allow": ["clipboard-read", "clipboard-write", "fullscreen"]
